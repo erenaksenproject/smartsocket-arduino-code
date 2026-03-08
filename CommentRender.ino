@@ -10,6 +10,8 @@
 // ====== WiFi ======
 const char* ssid = "FiberHGW_TPBE02";     // Wi-Fi SSID
 const char* password = "nLYbybzsMr3E";    // Wi-Fi şifresi
+const char* ssid2 = "GalaxyS20FE";     // Wi-Fi SSID 2
+const char* password2 = "Erenhotspot54";    // Wi-Fi şifresi 2
 
 // ====== Render Sunucu Adresi ======
 const char* serverUrl = "https://smartsocket.onrender.com/api/data"; // Veri POST edilecek API
@@ -51,18 +53,49 @@ const float VOLTAGE_MAX = 13.0;      // Max voltaj
 unsigned long lastSend = 0;          // Son gönderme zamanı
 const unsigned long sendInterval = 3000; // 3 saniyede bir gönderme
 
+bool connectWiFi() {
+  Serial.print("Wi-Fi bağlanıyor (1) ");
+  WiFi.begin(ssid, password);
+  unsigned long startTime = millis();
+
+  while (WiFi.status() != WL_CONNECTED && millis() - startTime < 5000) {
+    Serial.print(".");
+    delay(300);
+  }
+
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println("\nWi-Fi Bağlandı!");
+    Serial.println(WiFi.localIP());
+    return true;
+  }
+
+  Serial.println("\n1. Wi-Fi başarısız, 2. Wi-Fi deneniyor...");
+  WiFi.disconnect();
+
+  WiFi.begin(ssid2, password2);
+  startTime = millis();
+
+  while (WiFi.status() != WL_CONNECTED && millis() - startTime < 5000) {
+    Serial.print(".");
+    delay(300);
+  }
+
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println("\nWi-Fi Bağlandı!");
+    Serial.println(WiFi.localIP());
+    return true;
+  }
+
+  Serial.println("\nHiçbir Wi-Fi ağına bağlanılamadı!");
+  return false;
+}
+
 void setup() {
   Serial.begin(115200);              // Seri haberleşme
   Wire.begin(D2, D1);                // I2C pinleri: SDA=D2, SCL=D1
+  WiFi.mode(WIFI_STA);
 
-  Serial.print("Wi-Fi bağlanıyor");
-  WiFi.begin(ssid, password);        // Wi-Fi başlat
-  while (WiFi.status() != WL_CONNECTED) {
-    Serial.print(".");               // Bağlanana kadar bekleme
-    delay(500);
-  }
-  Serial.println("\nWi-Fi Bağlandı!");
-  Serial.println(WiFi.localIP());    // Bağlanan IP yazdırma
+  connectWiFi();
 
   // INA219 başlat
   for (int i = 0; i < 4; i++) {
@@ -84,8 +117,7 @@ void setup() {
 void loop() {
   if (WiFi.status() != WL_CONNECTED) {   // WiFi bağlantı sorgulaması
     Serial.println("WiFi bağlantısı koptu, yeniden bağlanılıyor...");
-    WiFi.begin(ssid, password);          // Yeniden bağlanma
-    delay(5000);
+    connectWiFi();
     return;
   }
 
